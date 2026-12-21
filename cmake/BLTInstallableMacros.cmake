@@ -421,11 +421,25 @@ macro(blt_add_target_compile_flags)
             set_property(TARGET ${arg_NAME} APPEND PROPERTY
                          INTERFACE_COMPILE_OPTIONS ${_strippedFlags})
         else()
-            target_compile_options(${arg_TO} ${_blt_add_target_compile_flags_scope} ${_strippedFlags})
+            # "-DA=1 -DB=2" would otherwise reach the compiler as one quoted argument
+            set(_blt_compile_options)
+            foreach(_flag IN LISTS _strippedFlags)
+                string(STRIP "${_flag}" _flag)
+                if(NOT "${_flag}" MATCHES "^SHELL:" AND NOT "${_flag}" MATCHES "\\$<"
+                   AND NOT "${_flag}" MATCHES "[\"']"
+                   AND "${_flag}" MATCHES "[ \t]+-")
+                    list(APPEND _blt_compile_options "SHELL:${_flag}")
+                elseif(NOT "${_flag}" STREQUAL "")
+                    list(APPEND _blt_compile_options "${_flag}")
+                endif()
+            endforeach()
+            target_compile_options(${arg_TO} ${_blt_add_target_compile_flags_scope} ${_blt_compile_options})
         endif()
     endif()
 
     unset(_strippedFlags)
+    unset(_blt_compile_options)
+    unset(_flag)
     unset(_blt_add_target_compile_flags_scope)
 
 endmacro(blt_add_target_compile_flags)
