@@ -679,7 +679,7 @@ macro(blt_print_target_properties_private)
         ## Solution adapted from https://stackoverflow.com/q/32183975
         ## Create list of cmake properties
         set(_property_list)
-        execute_process(COMMAND cmake --help-property-list OUTPUT_VARIABLE _property_list)
+        execute_process(COMMAND ${CMAKE_COMMAND} --help-property-list OUTPUT_VARIABLE _property_list)
         string(REGEX REPLACE ";" "\\\\;" _property_list "${_property_list}")
         string(REGEX REPLACE "\n" ";" _property_list "${_property_list}")
         blt_filter_list(TO _property_list REGEX "^LOCATION$|^LOCATION_|_LOCATION$" OPERATION "exclude")
@@ -694,8 +694,12 @@ macro(blt_print_target_properties_private)
         endif()
 
         ## Print all such properties that have been SET
+        string(TOUPPER "${CMAKE_BUILD_TYPE}" _build_type_upper)
         foreach (prop ${_property_list})
-            string(REPLACE "<CONFIG>" "${CMAKE_BUILD_TYPE}" prop ${prop})
+            if("${prop}" MATCHES "<CONFIG>" AND "${_build_type_upper}" STREQUAL "")
+                continue()
+            endif()
+            string(REPLACE "<CONFIG>" "${_build_type_upper}" prop ${prop})
             get_property(_propval TARGET ${arg_TARGET} PROPERTY ${prop} SET)
             if ("${_propval}" AND "${prop}" MATCHES "${arg_PROPERTY_NAME_REGEX}")
                 get_target_property(_propval ${arg_TARGET} ${prop})
@@ -706,6 +710,7 @@ macro(blt_print_target_properties_private)
         endforeach()
         unset(_property_list)
         unset(_propval)
+        unset(_build_type_upper)
     endif()
 
     ## Additionally, output variables generated via blt_register_target of the form "_BLT_<target>_*"
