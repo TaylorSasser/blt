@@ -384,8 +384,14 @@ macro(blt_add_clang_query_target)
         endif()
 
         set(interactive_target_name interactive_${arg_NAME})
+        find_package(Python3 COMPONENTS Interpreter QUIET)
+        if(NOT Python3_Interpreter_FOUND)
+            message(FATAL_ERROR "blt_add_clang_query_target requires a Python 3 interpreter. "
+                                "Set Python3_EXECUTABLE to its location.")
+        endif()
+
         set(CLANG_QUERY_HELPER_SCRIPT ${BLT_ROOT_DIR}/cmake/clang-query-wrapper.py)
-        set(CLANG_QUERY_HELPER_COMMAND python ${CLANG_QUERY_HELPER_SCRIPT} --clang-query ${CLANGQUERY_EXECUTABLE} --checker-directories ${_checker_directories} --compilation-database-path ${CMAKE_BINARY_DIR})
+        set(CLANG_QUERY_HELPER_COMMAND ${Python3_EXECUTABLE} ${CLANG_QUERY_HELPER_SCRIPT} --clang-query ${CLANGQUERY_EXECUTABLE} --checker-directories ${_checker_directories} --compilation-database-path ${CMAKE_BINARY_DIR})
 
         if(arg_DIE_ON_MATCH)
             set(CLANG_QUERY_HELPER_COMMAND ${CLANG_QUERY_HELPER_COMMAND} --die-on-match)
