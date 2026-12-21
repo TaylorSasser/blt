@@ -73,15 +73,14 @@ macro(blt_register_library)
 
     set(_BLT_${uppercase_name}_IS_REGISTERED_LIBRARY TRUE CACHE BOOL "" FORCE)
 
-    if( arg_DEPENDS_ON )
-        set(_BLT_${uppercase_name}_DEPENDS_ON ${arg_DEPENDS_ON} CACHE STRING "" FORCE)
-        mark_as_advanced(_BLT_${uppercase_name}_DEPENDS_ON)
-    endif()
-
-    if( arg_INCLUDES )
-        set(_BLT_${uppercase_name}_INCLUDES ${arg_INCLUDES} CACHE STRING "" FORCE)
-        mark_as_advanced(_BLT_${uppercase_name}_INCLUDES)
-    endif()
+    foreach(_field DEPENDS_ON INCLUDES COMPILE_FLAGS LINK_FLAGS DEFINES)
+        if( arg_${_field} )
+            set(_BLT_${uppercase_name}_${_field} "${arg_${_field}}" CACHE STRING "" FORCE)
+            mark_as_advanced(_BLT_${uppercase_name}_${_field})
+        else()
+            unset(_BLT_${uppercase_name}_${_field} CACHE)
+        endif()
+    endforeach()
 
     if( ${arg_OBJECT} )
         set(_BLT_${uppercase_name}_IS_OBJECT_LIBRARY TRUE CACHE BOOL "" FORCE)
@@ -99,12 +98,14 @@ macro(blt_register_library)
     mark_as_advanced(_BLT_${uppercase_name}_TREAT_INCLUDES_AS_SYSTEM)
 
     if( ENABLE_FORTRAN AND arg_FORTRAN_MODULES )
-        set(_BLT_${uppercase_name}_FORTRAN_MODULES ${arg_INCLUDES} CACHE STRING "" FORCE)
+        set(_BLT_${uppercase_name}_FORTRAN_MODULES "${arg_FORTRAN_MODULES}" CACHE STRING "" FORCE)
         mark_as_advanced(_BLT_${uppercase_name}_FORTRAN_MODULES)
+    else()
+        unset(_BLT_${uppercase_name}_FORTRAN_MODULES CACHE)
     endif()
 
     if( arg_LIBRARIES )
-        set(_BLT_${uppercase_name}_LIBRARIES ${arg_LIBRARIES} CACHE STRING "" FORCE)
+        set(_BLT_${uppercase_name}_LIBRARIES "${arg_LIBRARIES}" CACHE STRING "" FORCE)
     else()
         # This prevents cmake from falling back on adding -l<library name>
         # to the command line for BLT registered libraries which are not
@@ -113,20 +114,7 @@ macro(blt_register_library)
     endif()
     mark_as_advanced(_BLT_${uppercase_name}_LIBRARIES)
 
-    if( arg_COMPILE_FLAGS )
-        set(_BLT_${uppercase_name}_COMPILE_FLAGS "${arg_COMPILE_FLAGS}" CACHE STRING "" FORCE)
-        mark_as_advanced(_BLT_${uppercase_name}_COMPILE_FLAGS)
-    endif()
-
-    if( arg_LINK_FLAGS )
-        set(_BLT_${uppercase_name}_LINK_FLAGS "${arg_LINK_FLAGS}" CACHE STRING "" FORCE)
-        mark_as_advanced(_BLT_${uppercase_name}_LINK_FLAGS)
-    endif()
-
-    if( arg_DEFINES )
-        set(_BLT_${uppercase_name}_DEFINES ${arg_DEFINES} CACHE STRING "" FORCE)
-        mark_as_advanced(_BLT_${uppercase_name}_DEFINES)
-    endif()
+    unset(_field)
 
 endmacro(blt_register_library)
 
