@@ -195,7 +195,7 @@ if(ENABLE_BENCHMARKS)
 
         target_compile_options(benchmark PRIVATE -Wno-undef)
 
-        list(APPEND _blt_tpl_targets gbenchmark)
+        list(APPEND _blt_tpl_targets benchmark)
     endif()
 
     # This sets up a target to run the benchmarks
