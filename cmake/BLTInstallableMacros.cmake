@@ -51,6 +51,51 @@ endmacro(blt_assert_exists)
 
 
 ##------------------------------------------------------------------------------
+## _blt_target_usage(<target> <scope> <INCLUDE_DIRECTORIES|COMPILE_DEFINITIONS|
+##                                     COMPILE_OPTIONS|LINK_OPTIONS> [values...])
+##
+## CMake 3.15 rejects target_*() commands on imported UNKNOWN libraries, so
+## there the INTERFACE_* property is appended directly.
+##------------------------------------------------------------------------------
+function(_blt_target_usage target scope kind)
+    set(_values ${ARGN})
+    if("${_values}" STREQUAL "")
+        return()
+    endif()
+
+    get_target_property(_imported ${target} IMPORTED)
+    get_target_property(_type ${target} TYPE)
+    if(_imported AND "${_type}" STREQUAL "UNKNOWN_LIBRARY" AND CMAKE_VERSION VERSION_LESS "3.16.0")
+        if("${kind}" STREQUAL "INCLUDE_DIRECTORIES")
+            # target_include_directories makes relative paths absolute
+            set(_abs_values)
+            foreach(_value IN LISTS _values)
+                if(NOT "${_value}" MATCHES "^\\$<" AND NOT IS_ABSOLUTE "${_value}")
+                    set(_value "${CMAKE_CURRENT_SOURCE_DIR}/${_value}")
+                endif()
+                list(APPEND _abs_values "${_value}")
+            endforeach()
+            set(_values ${_abs_values})
+        elseif("${kind}" STREQUAL "COMPILE_DEFINITIONS")
+            # target_compile_definitions removes a leading -D
+            list(TRANSFORM _values REPLACE "^-D" "")
+        endif()
+        set_property(TARGET ${target} APPEND PROPERTY INTERFACE_${kind} ${_values})
+    elseif("${kind}" STREQUAL "INCLUDE_DIRECTORIES")
+        target_include_directories(${target} ${scope} ${_values})
+    elseif("${kind}" STREQUAL "COMPILE_DEFINITIONS")
+        target_compile_definitions(${target} ${scope} ${_values})
+    elseif("${kind}" STREQUAL "COMPILE_OPTIONS")
+        target_compile_options(${target} ${scope} ${_values})
+    elseif("${kind}" STREQUAL "LINK_OPTIONS")
+        target_link_options(${target} ${scope} ${_values})
+    else()
+        message(FATAL_ERROR "_blt_target_usage: unknown usage requirement '${kind}'")
+    endif()
+endfunction(_blt_target_usage)
+
+
+##------------------------------------------------------------------------------
 ## blt_inherit_target_info( TO       <target>
 ##                          FROM     <target>
 ##                          OBJECT   [TRUE|FALSE])
@@ -246,9 +291,9 @@ macro(blt_add_target_link_flags)
             # Note: "SHELL:"" causes the flags to be not de-duplicated and parsed with
             # separate_arguments
             if(NOT "${arg_FLAGS}" MATCHES SHELL:)
-                target_link_options(${arg_TO} ${_blt_add_target_link_flags_scope} SHELL:${arg_FLAGS})
+                _blt_target_usage(${arg_TO} ${_blt_add_target_link_flags_scope} LINK_OPTIONS SHELL:${arg_FLAGS})
             else()
-                target_link_options(${arg_TO} ${_blt_add_target_link_flags_scope} ${arg_FLAGS})
+                _blt_target_usage(${arg_TO} ${_blt_add_target_link_flags_scope} LINK_OPTIONS ${arg_FLAGS})
             endif()
         else()
             # In CMake <= 3.12, there is no target_link_flags or target_link_options command
@@ -379,7 +424,7 @@ macro(blt_add_target_definitions)
     # Only add the flag if it is not empty
     string(STRIP "${arg_TARGET_DEFINITIONS}" _strippedDefs)
     if(NOT "${_strippedDefs}" STREQUAL "")
-        target_compile_definitions(${arg_TO} ${_blt_add_target_definitions_scope} ${_strippedDefs})
+        _blt_target_usage(${arg_TO} ${_blt_add_target_definitions_scope} COMPILE_DEFINITIONS ${_strippedDefs})
     endif()
 
     unset(_blt_add_target_definitions_scope)
@@ -433,7 +478,7 @@ macro(blt_add_target_compile_flags)
                     list(APPEND _blt_compile_options "${_flag}")
                 endif()
             endforeach()
-            target_compile_options(${arg_TO} ${_blt_add_target_compile_flags_scope} ${_blt_compile_options})
+            _blt_target_usage(${arg_TO} ${_blt_add_target_compile_flags_scope} COMPILE_OPTIONS ${_blt_compile_options})
         endif()
     endif()
 
@@ -676,7 +721,7 @@ macro(blt_patch_target)
         
     if( arg_INCLUDES )
         if(_standard_lib_interface)
-            target_include_directories(${arg_NAME} ${_blt_patch_target_scope} ${arg_INCLUDES})
+            _blt_target_usage(${arg_NAME} ${_blt_patch_target_scope} INCLUDE_DIRECTORIES ${arg_INCLUDES})
         else()
             # Interface include directories need to be set manually
             set_property(TARGET ${arg_NAME} APPEND PROPERTY 
@@ -690,7 +735,7 @@ macro(blt_patch_target)
 
     # FIXME: Is this all that's needed?
     if( arg_FORTRAN_MODULES )
-        target_include_directories(${arg_NAME} ${_blt_patch_target_scope} ${arg_FORTRAN_MODULES})
+        _blt_target_usage(${arg_NAME} ${_blt_patch_target_scope} INCLUDE_DIRECTORIES ${arg_FORTRAN_MODULES})
     endif()
 
     if( arg_COMPILE_FLAGS )
