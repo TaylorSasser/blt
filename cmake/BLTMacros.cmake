@@ -1229,11 +1229,17 @@ macro(blt_check_code_compiles)
     string(RANDOM LENGTH 5 _rand)
     set(_fname ${CMAKE_CURRENT_BINARY_DIR}/_bltCheckCompiles${_rand}.cpp)
     file(WRITE ${_fname} "${arg_SOURCE_STRING}")
+    # A normal variable from an earlier call would hide try_compile's cache result (CMP0126)
+    unset(${arg_CODE_COMPILES})
+    set(_std_args)
+    if(CMAKE_CXX_STANDARD)
+        set(_std_args CXX_STANDARD ${CMAKE_CXX_STANDARD})
+    endif()
     if(NOT DEFINED arg_DEPENDS_ON)
         try_compile(${arg_CODE_COMPILES}
                 ${CMAKE_CURRENT_BINARY_DIR}/CMakeTmp
                 SOURCES ${_fname}
-                CXX_STANDARD ${CMAKE_CXX_STANDARD}
+                ${_std_args}
                 OUTPUT_VARIABLE _res)
     else()
 
@@ -1249,13 +1255,13 @@ macro(blt_check_code_compiles)
                 endif()
             endforeach()
         else()
-            set(_deps {arg_DEPENDS_ON})
+            set(_deps ${arg_DEPENDS_ON})
         endif()
 
         try_compile(${arg_CODE_COMPILES}
                 ${CMAKE_CURRENT_BINARY_DIR}/CMakeTmp
                 SOURCES ${_fname}
-                CXX_STANDARD ${CMAKE_CXX_STANDARD}
+                ${_std_args}
                 LINK_LIBRARIES ${_deps}
                 OUTPUT_VARIABLE _res)
     endif()
@@ -1274,5 +1280,6 @@ macro(blt_check_code_compiles)
     # clear the variables set within the macro
     unset(_fname)
     unset(_res)
+    unset(_std_args)
 
 endmacro(blt_check_code_compiles)
