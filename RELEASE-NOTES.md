@@ -23,6 +23,23 @@ The project release numbers follow [Semantic Versioning](http://semver.org/spec/
 - Fixed MPI Fortran compile options being incorrectly applied to C/C++ sources.
 - Use `INTERFACE` scope for imported targets in `blt_patch_target` and `blt_determine_scope`.
 - Removed FATAL_ERROR checking if `CMAKE_CUDA_HOST_COMPILER` was not set but CUDA language was already enabled.
+- `BLT_ENABLE_FORTRAN` was set to the string `ENABLE_FORTRAN` instead of its value.
+- The builtin Google Benchmark target was listed as `gbenchmark`, so it was not put in the
+  `blt/thirdparty` IDE folder.
+- The fallback `-std` flags for XL and PGI are only added when CMake has no standard flag
+  for the compiler.
+- `blt_register_library` stored `INCLUDES` as `FORTRAN_MODULES`, and kept values from an
+  earlier registration of the same library when an argument was dropped.
+- `blt_check_code_compiles` passed `{arg_DEPENDS_ON}` literally, passed an empty
+  `CXX_STANDARD` when none was set, and could return a stale result on a repeated check.
+- `blt_print_target_properties` used the `cmake` on `PATH` and looked up per-config
+  properties with the wrong case.
+- `blt_add_clang_query_target` now runs its wrapper with a Python 3 interpreter found by CMake
+  instead of `python`.
+- `blt_add_target_compile_flags` now splits a flag string such as `"-DA=1 -DB=2"` into
+  separate arguments.
+- `blt_add_target_definitions`, `blt_add_target_compile_flags`, `blt_add_target_link_flags`
+  and `blt_patch_target` now work on imported `UNKNOWN` libraries with CMake 3.15.
 
 ### Removed
 - Remove ENABLE_CLANG_CUDA and BLT_CLANG_CUDA_ARCH
